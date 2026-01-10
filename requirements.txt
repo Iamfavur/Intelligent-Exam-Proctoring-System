@@ -1,0 +1,9 @@
+streamlit==1.39.0
+opencv-python>=4.8.0
+numpy==1.26.4
+torch==2.1.2
+torchvision==0.16.2
+facenet-pytorch==2.5.3
+ultralytics==8.2.103
+Pillow>=10.0.0
+certifi>=2023.7.22

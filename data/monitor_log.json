@@ -1,0 +1,24 @@
+{
+  "users": {
+    "Favour uduose": {
+      "total": {
+        "away_events": 2,
+        "multi_face_events": 2,
+        "phone_events": 1,
+        "book_events": 5
+      },
+      "sessions": [
+        {
+          "ts": "2026-01-10T12:14:18.562180+00:00",
+          "counts": {
+            "away_events": 2,
+            "multi_face_events": 0,
+            "phone_events": 0,
+            "book_events": 3
+          }
+        }
+      ]
+    }
+  },
+  "updated_at": "2026-01-10T12:14:18.562663+00:00"
+}
