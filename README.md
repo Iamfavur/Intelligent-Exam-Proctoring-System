@@ -104,13 +104,6 @@ Project structure (key files)
   - `face_embedding.npy` — saved FaceNet embedding for the enrolled user.
   - `models/inception_resnet_v1_vggface2.pth` — optional local FaceNet weights (to avoid downloads).
 
-Model files and gitignored artifacts
-
-- .gitignore entries:
-  - `yolov8n.pt` — YOLOv8 model file. If you pre-download, place it at the repository root (same level as app.py). The app also auto-downloads/caches it; main.py loads from the root filename.
-  - `face_embedding.npy` — generic ignore for a root-level file named face_embedding.npy. The app writes the embedding to `data/face_embedding.npy`. Do not place face_embedding.npy at the repo root; it belongs under data/.
-- Optional FaceNet weights:
-  - `data/models/inception_resnet_v1_vggface2.pth` — place here to avoid SSL/network downloads. The app will load it if present.
 
 Notes
 
@@ -123,12 +116,8 @@ Troubleshooting
 - NumPy ABI error
   - If you see errors about modules compiled against NumPy 1.x, install NumPy < 2:
     - `pip install "numpy<2"`
-- SSL certificate error during model download
-  - `pip install certifi`
-  - The app imports `proctor.ssl_bootstrap` to use certifi’s CA bundle.
-  - macOS: run system certs installer once: `open -a "Install Certificates.command"` (in your Python framework folder).
-- Camera not found
-  - Change the VideoCapture index in app.py (`get_camera`) from 0 to 1 or 2.
+  - Camera not found
+    - Change the VideoCapture index in app.py (`get_camera`) from 0 to 1 or 2.
 
 Data and logs
 
