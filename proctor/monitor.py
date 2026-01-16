@@ -28,6 +28,10 @@ class ProctorMonitor:
         # counters
         self.counters = {"away_events": 0, "multi_face_events": 0,
                          "phone_events": 0, "book_events": 0}
+        # NEW: cumulative durations in seconds
+        self.durations = {"away_seconds": 0.0, "multi_face_seconds": 0.0,
+                          "phone_seconds": 0.0, "book_seconds": 0.0}
+        self.last_update_time = None
         self.last_yolo_time = 0.0
         self.yolo_interval = 0.6  # seconds
         self.last_objects = []
@@ -36,6 +40,11 @@ class ProctorMonitor:
         """Return annotated frame and info dict with current state and cumulative counters."""
         h, w = frame_bgr.shape[:2]
         rgb = preprocess_bgr_to_rgb(frame_bgr)
+        # compute delta time since last frame
+        now = time.time()
+        dt = 0.0 if self.last_update_time is None else (
+            now - self.last_update_time)
+        self.last_update_time = now
         # faces + keypoints
         boxes, probs, landmarks = self.mtcnn.detect(rgb, landmarks=True)
         face_count = 0 if boxes is None else len(boxes)
@@ -111,6 +120,17 @@ class ProctorMonitor:
         if book_trigger:
             self.counters["book_events"] += 1
 
+        # NEW: accumulate durations (seconds) for current states
+        multi_active = face_count > 1
+        if away_now:
+            self.durations["away_seconds"] += dt
+        if multi_active:
+            self.durations["multi_face_seconds"] += dt
+        if phone_present:
+            self.durations["phone_seconds"] += dt
+        if book_present:
+            self.durations["book_seconds"] += dt
+
         # HUD
         put_label(annotated, f"Faces: {face_count}", (10, 28))
         put_label(
@@ -145,5 +165,6 @@ class ProctorMonitor:
             "phone_present": phone_present,
             "book_present": book_present,
             "counters": dict(self.counters),
+            "durations": dict(self.durations),  # NEW: expose durations
         }
         return annotated, info

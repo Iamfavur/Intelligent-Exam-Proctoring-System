@@ -14,7 +14,8 @@ Features
 - Enroll once, authenticate each session, then monitor.
 - Auto-redirect to Monitor when authentication succeeds.
 - Live annotated video with color-coded status chips and metrics.
-- Session offences are persisted per user to data/monitor_log.json.
+- Examination UI side-by-side with live monitoring in the Monitor tab.
+- Results tab shows exam score and monitoring summary with total time (seconds) spent looking away, with multiple faces, and with phone/book detected.
 - Prevents enrolling the same face under a different name.
 
 Prerequisites
@@ -68,7 +69,7 @@ Workflow
      - Away (looking away based on facial keypoint heuristics).
      - Multiple faces (>1 detected).
      - Phone or book detected (YOLOv8).
-   - Metrics update live; stopping monitoring saves offences per user to `data/monitor_log.json`.
+   - Metrics update live; after submitting the exam you are redirected to the Results tab (no JSON persistence).
 
 Project structure (key files)
 
@@ -76,12 +77,11 @@ Project structure (key files)
 - `proctor/`
   - `face_auth.py` — FaceNet enrollment/verification.
   - `monitor.py` — Per-frame monitoring and annotations.
-  - `utils.py` — Helpers, logging to `data/monitor_log.json`.
+  - `utils.py` — Helpers.
   - `ssl_bootstrap.py` — Uses certifi CA bundle for HTTPS downloads.
 - `data/`
   - `profile.json` — enrolled user's name and threshold.
   - `face_embedding.npy` — saved FaceNet embedding for the enrolled user.
-  - `monitor_log.json` — aggregated offences per user.
   - `models/inception_resnet_v1_vggface2.pth` — optional local FaceNet weights (to avoid downloads).
 
 Model files and gitignored artifacts
@@ -116,7 +116,7 @@ Data and logs
   - `data/profile.json` ({"name": "...", "threshold": 0.8})
   - `data/face_embedding.npy`
 - Monitoring sessions:
-  - `data/monitor_log.json` aggregates totals and sessions per user.
+  - Presented in-app on the Results tab (seconds per condition and counts). No file persistence by default.
 
 Security/behavior
 

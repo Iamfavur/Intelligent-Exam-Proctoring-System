@@ -66,6 +66,9 @@ if "exam_total" not in st.session_state:
     st.session_state.exam_total = len(st.session_state.exam_questions)
 if "result_counters" not in st.session_state:
     st.session_state.result_counters = None
+# NEW: durations snapshot holder
+if "result_durations" not in st.session_state:
+    st.session_state.result_durations = None
 
 
 def get_camera():
@@ -264,6 +267,9 @@ elif tab.startswith("3"):
         if st.session_state.monitor:
             st.session_state.result_counters = dict(
                 st.session_state.monitor.counters)
+            # NEW: snapshot durations
+            st.session_state.result_durations = dict(
+                st.session_state.monitor.durations)
         st.session_state.monitoring = False
         release_camera()
         st.session_state.nav = "4) Results"
@@ -341,6 +347,17 @@ elif tab.startswith("4"):
                  counters.get("multi_face_events", 0))
     ccol3.metric("Phone detected", counters.get("phone_events", 0))
     ccol4.metric("Book detected", counters.get("book_events", 0))
+
+    # NEW: human-readable durations
+    durs = st.session_state.result_durations or {}
+    away_sec = int(durs.get("away_seconds", 0))
+    multi_sec = int(durs.get("multi_face_seconds", 0))
+    phone_sec = int(durs.get("phone_seconds", 0))
+    book_sec = int(durs.get("book_seconds", 0))
+    st.write(f"Looked away for ~ {away_sec} seconds.")
+    st.write(f"Multiple faces detected for ~ {multi_sec} seconds.")
+    st.write(f"Phone detected for ~ {phone_sec} seconds.")
+    st.write(f"Book detected for ~ {book_sec} seconds.")
 
     st.button("Go to Monitor", on_click=lambda: st.session_state.update(
         {"nav": "3) Monitor"}))
