@@ -91,7 +91,7 @@ Workflow
      - Phone or book detected (YOLOv8).
    - Metrics update live; after submitting the exam you are redirected to the Results tab (no JSON persistence).
 
-How it works (implementation notes)
+## How it works (implementation notes)
 
 - Face mapping/authentication:
   - `proctor/face_auth.py` uses MTCNN to detect and align the largest face per frame.
@@ -163,4 +163,3 @@ Uninstall/reset
 - Deactivate venv: `deactivate`
 - Remove the venv folder to clean up: `rm -rf venv` (macOS/Linux), `rmdir /s /q venv` (Windows)
 - Clear profile: use “Clear Existing Profile” in Enroll tab, or delete `data/profile.json` and `data/face_embedding.npy`.
-
