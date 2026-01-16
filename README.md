@@ -18,6 +18,26 @@ Features
 - Results tab shows exam score and monitoring summary with total time (seconds) spent looking away, with multiple faces, and with phone/book detected.
 - Prevents enrolling the same face under a different name.
 
+
+## Screenshots
+
+- `screenshots/enroll.png`
+- `screenshots/authenticate.png`
+- `screenshots/monitor.png`
+- `screenshots/result.png` 
+
+Enrollment screen
+![Enrollment](screenshots/enroll.png)
+
+Authentication screen
+![Authentication](screenshots/authenticate.png)
+
+Monitor (live view + metrics)
+![Monitor](screenshots/monitor.png)
+
+Monitor status badges (example)
+![Result](screenshots/result.png)
+
 Prerequisites
 
 - Python 3.10+ recommended.
@@ -129,28 +149,4 @@ Uninstall/reset
 - Remove the venv folder to clean up: `rm -rf venv` (macOS/Linux), `rmdir /s /q venv` (Windows)
 - Clear profile: use “Clear Existing Profile” in Enroll tab, or delete `data/profile.json` and `data/face_embedding.npy`.
 
-## Screenshots
 
-Place PNG/JPG files under `docs/screenshots/` and ensure these filenames exist:
-
-- `docs/screenshots/enroll.png`
-- `docs/screenshots/authenticate.png`
-- `docs/screenshots/monitor.png`
-- `docs/screenshots/monitor_badges.png` (optional: annotated example)
-
-Enrollment screen
-![Enrollment](docs/screenshots/enroll.png)
-
-Authentication screen
-![Authentication](docs/screenshots/authenticate.png)
-
-Monitor (live view + metrics)
-![Monitor](docs/screenshots/monitor.png)
-
-Monitor status badges (example)
-![Monitor Badges](docs/screenshots/monitor_badges.png)
-
-Notes
-
-- If you host images elsewhere, replace the paths above with your URLs.
-- `docs/` is not ignored; commit screenshots so others can preview UI before installing.
