@@ -91,6 +91,21 @@ Workflow
      - Phone or book detected (YOLOv8).
    - Metrics update live; after submitting the exam you are redirected to the Results tab (no JSON persistence).
 
+How it works (implementation notes)
+
+- Face mapping/authentication:
+  - `proctor/face_auth.py` uses MTCNN to detect and align the largest face per frame.
+  - It embeds each face with FaceNet (InceptionResnetV1), averages multiple samples into a single “face map” embedding, and saves it to `data/face_embedding.npy` with metadata in `data/profile.json`.
+  - During authentication, `verify_frame` re-embeds the current frame and uses cosine similarity against the stored embedding with the profile threshold (default 0.8) to mark the user verified.
+- Computer vision usage:
+  - OpenCV (`cv2.VideoCapture`) streams frames to the UI in `app.py`.
+  - MTCNN provides face detection + landmarks for head-pose heuristics.
+  - YOLOv8n (`ultralytics`) detects prohibited objects (phone/book) in `proctor/monitor.py`.
+- Face monitoring:
+  - `ProctorMonitor.process_frame` tracks per-frame face counts, head pose (via `compute_head_pose_flags` in `proctor/utils.py`), and YOLO detections.
+  - Rolling timers smooth detection (`RollingFlag`) before incrementing counters, and the monitor accumulates event counts + durations for the Results tab.
+  - Annotated frames, badges, and metrics are rendered live in the Monitor tab.
+
 Project structure (key files)
 
 - `app.py` — Streamlit UI (enroll, authenticate, monitor).
@@ -148,5 +163,4 @@ Uninstall/reset
 - Deactivate venv: `deactivate`
 - Remove the venv folder to clean up: `rm -rf venv` (macOS/Linux), `rmdir /s /q venv` (Windows)
 - Clear profile: use “Clear Existing Profile” in Enroll tab, or delete `data/profile.json` and `data/face_embedding.npy`.
-
 
