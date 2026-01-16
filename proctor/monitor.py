@@ -113,14 +113,31 @@ class ProctorMonitor:
 
         # HUD
         put_label(annotated, f"Faces: {face_count}", (10, 28))
-        put_label(annotated, f"Away: {'YES' if away_now else 'NO'}", (10, 56), color=(
-            0, 0, 255) if away_now else (0, 255, 0))
-        put_label(annotated, f"Phone: {'YES' if phone_present else 'NO'}", (10, 84), color=(
-            0, 0, 255) if phone_present else (0, 255, 0))
-        put_label(annotated, f"Book: {'YES' if book_present else 'NO'}", (10, 112), color=(
-            0, 0, 255) if book_present else (0, 255, 0))
         put_label(
-            annotated, f"Events A/M/P/B: {self.counters['away_events']}/{self.counters['multi_face_events']}/{self.counters['phone_events']}/{self.counters['book_events']}", (10, 140))
+            annotated,
+            f"Looking away: {'YES' if away_now else 'NO'}",
+            (10, 56),
+            color=(0, 0, 255) if away_now else (0, 255, 0),
+        )
+        put_label(
+            annotated,
+            f"Phone detected: {'YES' if phone_present else 'NO'}",
+            (10, 84),
+            color=(0, 0, 255) if phone_present else (0, 255, 0),
+        )
+        put_label(
+            annotated,
+            f"Book detected: {'YES' if book_present else 'NO'}",
+            (10, 112),
+            color=(0, 0, 255) if book_present else (0, 255, 0),
+        )
+        put_label(
+            annotated,
+            f"Totals - Looking away/Multiple faces/Phone/Book: "
+            f"{self.counters['away_events']}/{self.counters['multi_face_events']}/"
+            f"{self.counters['phone_events']}/{self.counters['book_events']}",
+            (10, 140),
+        )
 
         info = {
             "face_count": face_count,

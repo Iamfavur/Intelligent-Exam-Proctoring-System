@@ -8,7 +8,7 @@ import streamlit as st
 
 from proctor.face_auth import FaceAuthenticator
 from proctor.monitor import ProctorMonitor
-from proctor.utils import DATA_DIR, record_offences
+from proctor.utils import DATA_DIR  # removed record_offences import
 
 st.set_page_config(page_title="Intelligent Exam Proctoring", layout="wide")
 
@@ -41,6 +41,31 @@ if "step" not in st.session_state:
 # Programmatic navigation state (do not bind it to a widget key)
 if "nav" not in st.session_state:
     st.session_state.nav = "1) Enroll"
+# Add exam + results state
+if "exam_questions" not in st.session_state:
+    st.session_state.exam_questions = [
+        {"question": "Which data structure uses LIFO?",
+         "options": ["Queue", "Stack", "Linked List", "Heap"], "answer": 1},
+        {"question": "What does HTTP stand for?",
+         "options": ["HyperText Transfer Protocol", "High Transfer Text Protocol",
+                     "HyperTransfer Text Process", "Host Transfer Type Protocol"], "answer": 0},
+        {"question": "Which of these is NOT a Python built-in type?",
+         "options": ["dict", "set", "tuple", "tree"], "answer": 3},
+        {"question": "Big-O of binary search on a sorted array is:",
+         "options": ["O(n)", "O(log n)", "O(n log n)", "O(1)"], "answer": 1},
+        {"question": "SQL keyword to filter rows is:",
+         "options": ["GROUP BY", "WHERE", "ORDER BY", "JOIN"], "answer": 1},
+    ]
+if "exam_answers" not in st.session_state:
+    st.session_state.exam_answers = {}  # idx -> selected option string
+if "exam_submitted" not in st.session_state:
+    st.session_state.exam_submitted = False
+if "exam_score" not in st.session_state:
+    st.session_state.exam_score = None
+if "exam_total" not in st.session_state:
+    st.session_state.exam_total = len(st.session_state.exam_questions)
+if "result_counters" not in st.session_state:
+    st.session_state.result_counters = None
 
 
 def get_camera():
@@ -63,7 +88,7 @@ def release_camera():
 st.title("Intelligent Exam Proctoring System")
 
 # Sidebar navigation controlled via st.session_state.nav; radio has no key so we can set its index each run.
-options = ["1) Enroll", "2) Authenticate", "3) Monitor"]
+options = ["1) Enroll", "2) Authenticate", "3) Monitor", "4) Results"]
 tab = st.sidebar.radio(
     "Steps", options, index=options.index(st.session_state.nav))
 
@@ -124,7 +149,8 @@ if tab.startswith("1"):
         try:
             res = st.session_state.auth.enroll_from_frames(
                 collected, user_name=name, min_samples=8)
-            status.success(f"Enrolled with {res['samples_used']} samples. kindly proceed to Authenticate tab or Enroll another face.")
+            status.success(
+                f"Enrolled with {res['samples_used']} samples. kindly proceed to Authenticate tab or Enroll another face.")
         except Exception as e:
             status.error(str(e))
 
@@ -170,11 +196,10 @@ elif tab.startswith("2"):
                         get_camera()
                     st.session_state.monitor = ProctorMonitor()
                     st.session_state.monitoring = True
-                    # Set programmatic nav target and rerun (safe because radio has no key)
                     st.session_state.nav = "3) Monitor"
                     st.success(
                         f"Authenticated as {st.session_state.auth.profile['name']}. Redirecting to Monitor...")
-                    st.rerun()  # was: st.experimental_rerun()
+                    st.rerun()
                     break
                 frame_slot.image(cv2.cvtColor(
                     frame, cv2.COLOR_BGR2RGB), channels="RGB", use_column_width=True)
@@ -183,7 +208,7 @@ elif tab.startswith("2"):
                 info.error("Authentication failed. Try again or re-enroll.")
 
 # Monitor
-else:
+elif tab.startswith("3"):
     st.subheader("Exam Monitoring")
     # Show authenticated user prominently
     user_name = st.session_state.auth.profile["name"] if (
@@ -193,48 +218,65 @@ else:
 
     if not st.session_state.verified:
         st.warning("Please authenticate first.")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        start_btn = st.button("Start Monitoring", type="primary")
-    with col2:
-        stop_btn = st.button("Stop Monitoring")
-    with col3:
-        reset_btn = st.button("Reset Counters")
-    log = st.empty()
-    frame_slot = st.empty()
-    metrics = st.empty()
 
-    if reset_btn and st.session_state.monitor:
-        st.session_state.monitor.counters = {
-            "away_events": 0, "multi_face_events": 0, "phone_events": 0, "book_events": 0}
-
-    if start_btn:
+    # Auto-start monitoring if verified and not already running
+    if st.session_state.verified and not st.session_state.monitoring:
         if st.session_state.cam is None:
             get_camera()
-        st.session_state.monitor = ProctorMonitor()
+        if st.session_state.monitor is None:
+            st.session_state.monitor = ProctorMonitor()
         st.session_state.monitoring = True
 
-    if stop_btn:
-        # Persist offences to JSON for the authenticated user
-        if st.session_state.monitor and st.session_state.auth and st.session_state.auth.has_profile():
+    # Side-by-side layout: left = exam UI, right = monitoring feed + metrics
+    # Make monitoring area bigger
+    left_col, right_col = st.columns([2, 3])
+
+    # Exam UI
+    with left_col:
+        st.markdown("### Examination")
+        # Render questions as radios; persist choices in session_state
+        for idx, q in enumerate(st.session_state.exam_questions):
+            key = f"exam_q_{idx}"
+            selected = st.radio(q["question"], q["options"], key=key, index=q["options"].index(
+                st.session_state.exam_answers[idx]) if idx in st.session_state.exam_answers else 0)
+            st.session_state.exam_answers[idx] = selected
+        submit_btn = st.button("Submit Exam & Finish", type="primary")
+
+    # Live monitor view with nicer metrics and badges (in right column)
+    with right_col:
+        log = st.empty()
+        frame_slot = st.empty()
+
+    # Submit exam: compute score, snapshot monitoring counters, stop monitoring, release the camera, and redirect to Results
+    if submit_btn:
+        correct = 0
+        for idx, q in enumerate(st.session_state.exam_questions):
+            sel = st.session_state.exam_answers.get(idx)
             try:
-                record_offences(
-                    st.session_state.auth.profile["name"], st.session_state.monitor.counters)
-                st.success("Monitoring results saved.")
-            except Exception as e:
-                st.error(f"Failed to save results: {e}")
+                sel_idx = q["options"].index(sel) if sel is not None else -1
+            except ValueError:
+                sel_idx = -1
+            if sel_idx == q["answer"]:
+                correct += 1
+        st.session_state.exam_score = correct
+        st.session_state.exam_submitted = True
+        # Stop monitoring and snapshot counters
+        if st.session_state.monitor:
+            st.session_state.result_counters = dict(
+                st.session_state.monitor.counters)
         st.session_state.monitoring = False
         release_camera()
+        st.session_state.nav = "4) Results"
+        st.rerun()
 
-    # Live monitor view with nicer metrics and badges
+    # Run live monitoring loop in right_col
     if st.session_state.monitoring:
         cam = st.session_state.cam
         mon = st.session_state.monitor
         if cam is None or mon is None:
             st.session_state.monitoring = False
         else:
-            # metrics header (create fixed placeholders to avoid duplication)
-            mcol1, mcol2, mcol3, mcol4 = st.columns(4)
+            mcol1, mcol2, mcol3, mcol4 = right_col.columns(4)
             m1 = mcol1.empty()
             m2 = mcol2.empty()
             m3 = mcol3.empty()
@@ -247,12 +289,12 @@ else:
                 frame_slot.image(cv2.cvtColor(
                     annotated, cv2.COLOR_BGR2RGB), channels="RGB", use_column_width=True)
 
-                # update metrics in-place via placeholders
-                m1.metric("Away events", info["counters"]["away_events"])
-                m2.metric("Multi-face events",
+                # update metrics in-place via placeholders (user-friendly names)
+                m1.metric("Looking away", info["counters"]["away_events"])
+                m2.metric("Multiple faces detected",
                           info["counters"]["multi_face_events"])
-                m3.metric("Phone events", info["counters"]["phone_events"])
-                m4.metric("Book events", info["counters"]["book_events"])
+                m3.metric("Phone detected", info["counters"]["phone_events"])
+                m4.metric("Book detected", info["counters"]["book_events"])
 
                 # status chips
                 badges = []
@@ -263,7 +305,7 @@ else:
                     badges.append("<span class='badge ok'>Focused</span>")
                 if info["face_count"] > 1:
                     badges.append(
-                        "<span class='badge warn'>Multiple faces</span>")
+                        "<span class='badge warn'>Multiple faces detected</span>")
                 if info["phone_present"]:
                     badges.append(
                         "<span class='badge warn'>Phone detected</span>")
@@ -272,5 +314,33 @@ else:
                         "<span class='badge warn'>Book detected</span>")
                 log.markdown(" ".join(badges), unsafe_allow_html=True)
 
-                # keep UI responsive
                 time.sleep(0.03)
+
+# Results
+elif tab.startswith("4"):
+    st.subheader("Exam & Monitoring Results")
+    user_name = st.session_state.auth.profile["name"] if (
+        st.session_state.auth and st.session_state.auth.has_profile()) else "Unknown"
+    st.markdown(
+        f"<div class='badge ok'>User: {user_name}</div>", unsafe_allow_html=True)
+
+    # Exam summary (no per-question breakdown)
+    st.markdown("### Exam Summary")
+    if st.session_state.exam_score is not None:
+        st.success(
+            f"Score: {st.session_state.exam_score} / {st.session_state.exam_total}")
+    else:
+        st.info("No exam submission found.")
+
+    # Monitoring summary (user-friendly names)
+    st.markdown("### Monitoring Summary")
+    counters = st.session_state.result_counters or {}
+    ccol1, ccol2, ccol3, ccol4 = st.columns(4)
+    ccol1.metric("Looking away", counters.get("away_events", 0))
+    ccol2.metric("Multiple faces detected",
+                 counters.get("multi_face_events", 0))
+    ccol3.metric("Phone detected", counters.get("phone_events", 0))
+    ccol4.metric("Book detected", counters.get("book_events", 0))
+
+    st.button("Go to Monitor", on_click=lambda: st.session_state.update(
+        {"nav": "3) Monitor"}))
