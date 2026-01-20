@@ -32,10 +32,10 @@ Enrollment screen
 Authentication screen
 ![Authentication](screenshots/authenticate.png)
 
-Monitor (live view + metrics)
+Monitor (live exam + monitor)
 ![Monitor](screenshots/monitor.png)
 
-Monitor status badges (example)
+Result screen
 ![Result](screenshots/result.png)
 
 Prerequisites
